@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>دفتر ديوني - تنظيم الديون والتسديدات</title>
+
+  <!-- إعدادات أيقونة التطبيق للويب والموبايل وملف APK -->
+  <meta name="application-name" content="دفتر ديوني" />
+  <meta name="apple-mobile-web-app-title" content="دفتر ديوني" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
+  <link rel="shortcut icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="icon.png" />
+
+  <!-- خط تجوال العربي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      font-family: 'Tajawal', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f1f5f9;
+    }
+    .dark body {
+      background-color: #0f172a;
+    }
+    /* إخفاء أسهم حقول الأرقام */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .print-card {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 transition-colors duration-200 min-h-screen pb-24">
+
+  <!-- الشريط العلوي -->
+  <header class="bg-gradient-to-l from-sky-600 to-blue-700 text-white shadow-lg sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- عرض أيقونة التطبيق مع بديل احتياطي في حال عدم وجود ملف icon.png بجانب الصفحة -->
+        <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center overflow-hidden shadow-md shrink-0">
+          <img
+            src="icon.png"
+            alt="دفتر ديوني"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div style="display:none;" class="w-full h-full items-center justify-center text-white font-extrabold text-xl">
+            📒
+          </div>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">دفتر ديوني</h1>
+          <p class="text-xs text-sky-100 opacity-90">جميع الأرقام المدخلة تُضرب تلقائياً × 1,000</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- زر الوضع الليلي -->
+        <button onclick="toggleDarkMode()" title="الوضع الليلي / النهاري" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition active:scale-95">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- زر الطباعة -->
+        <button onclick="window.print()" title="طباعة الكشف" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition active:scale-95 hidden sm:inline-flex">
+          🖨️
+        </button>
+
+        <!-- زر النسخ الاحتياطي -->
+        <button onclick="openBackupModal()" title="نسخ احتياطي واستعادة" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition active:scale-95">
+          💾
+        </button>
+
+        <!-- زر إضافة دين جديد -->
+        <button onclick="openDebtModal()" class="bg-white text-blue-700 hover:bg-sky-50 font-extrabold px-4 py-2.5 rounded-xl shadow-md transition active:scale-95 flex items-center gap-1.5 text-sm sm:text-base">
+          <span>➕</span>
+          <span>إضافة شخص / دين</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- تنبيه قاعدة الضرب في 1000 -->
+    <div class="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-amber-900 dark:text-amber-200 text-sm no-print">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">💡</span>
+        <span><strong>ملاحظة الإدخال السريع:</strong> أي رقم تكتبه يُضرب تلقائياً في <strong>1,000</strong> (مثلاً: كتابة <strong>5</strong> تعني <strong>5,000</strong>، وكتابة <strong>1000</strong> تعني <strong>1,000,000</strong>).</span>
+      </div>
+    </div>
+
+    <!-- بطاقات الملخص المالي حسب العملة -->
+    <section id="summarySection" class="space-y-3"></section>
+
+    <!-- شريط البحث والفلترة -->
+    <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700 space-y-3 no-print">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderDebts()"
+            placeholder="ابحث باسم الشخص أو الملاحظة..."
+            class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm"
+          />
+        </div>
+        <select
+          id="currencyFilter"
+          onchange="renderDebts()"
+          class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm font-bold"
+        >
+          <option value="ALL">كل العملات</option>
+          <option value="IQD">دينار عراقي (د.ع)</option>
+          <option value="USD">دولار أمريكي ($)</option>
+          <option value="SAR">ريال سعودي (ر.س)</option>
+          <option value="AED">درهم إماراتي (د.إ)</option>
+          <option value="EGP">جنيه مصري (ج.م)</option>
+          <option value="JOD">دينار أردني (د.أ)</option>
+        </select>
+      </div>
+
+      <!-- أزرار التصفية -->
+      <div class="flex flex-wrap gap-2" id="filterButtons">
+        <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">الكل</button>
+        <button onclick="setFilter('OWED_TO_ME')" data-filter="OWED_TO_ME" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">🟢 ديون لي (أطلبه)</button>
+        <button onclick="setFilter('I_OWE')" data-filter="I_OWE" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">🔴 ديون عليّ (مدين له)</button>
+        <button onclick="setFilter('REMAINING')" data-filter="REMAINING" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">⏳ غير مسددة بالكامل</button>
+        <button onclick="setFilter('PAID')" data-filter="PAID" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">✅ مسددة بالكامل</button>
+      </div>
+    </section>
+
+    <!-- قائمة الأشخاص والديون -->
+    <section id="debtsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+  </main>
+
+  <!-- ==================== نافذة إضافة / تعديل دين ==================== -->
+  <div id="debtModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-fadeIn">
+      <div class="bg-gradient-to-l from-sky-600 to-blue-700 text-white px-5 py-4 flex items-center justify-between">
+        <h2 id="debtModalTitle" class="text-lg font-extrabold">إضافة دين جديد</h2>
+        <button onclick="closeDebtModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="debtForm" onsubmit="saveDebt(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editDebtId" />
+
+        <!-- نوع الدين -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">نوع المعاملة</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="debtType" value="OWED_TO_ME" checked class="peer hidden" />
+              <div class="p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/40 text-center transition">
+                <div class="font-extrabold text-emerald-700 dark:text-emerald-400 text-sm">🟢 دين لي (أطلبه)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">هو مدين لي بمبلغ</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="debtType" value="I_OWE" class="peer hidden" />
+              <div class="p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-50 dark:peer-checked:bg-rose-950/40 text-center transition">
+                <div class="font-extrabold text-rose-700 dark:text-rose-400 text-sm">🔴 دين عليّ (مدين له)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">أنا مدين له بمبلغ</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- اسم الشخص -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">اسم الشخص *</label>
+          <input
+            type="text"
+            id="personName"
+            required
+            placeholder="مثال: أحمد، علي، فاطمة..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 font-bold"
+          />
+        </div>
+
+        <!-- المبلغ والعملة -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">المبلغ (يُضرب × 1000) *</label>
+            <input
+              type="number"
+              step="any"
+              min="0.001"
+              id="debtAmountInput"
+              required
+              oninput="updateDebtAmountPreview()"
+              placeholder="مثال: 50"
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 font-extrabold text-lg"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">العملة</label>
+            <select
+              id="debtCurrency"
+              onchange="updateDebtAmountPreview()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 font-bold h-[46px]"
+            >
+              <option value="IQD">د.ع (عراقي)</option>
+              <option value="USD">$ (دولار)</option>
+              <option value="SAR">ر.س (سعودي)</option>
+              <option value="AED">د.إ (إماراتي)</option>
+              <option value="EGP">ج.م (مصري)</option>
+              <option value="JOD">د.أ (أردني)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- معاينة القيمة الحية بعد الضرب في 1000 -->
+        <div id="debtAmountPreview" class="bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 rounded-xl px-3.5 py-2 text-xs font-bold text-sky-800 dark:text-sky-300 flex items-center justify-between">
+          <span>القيمة الفعلية المحفوظة:</span>
+          <span id="debtPreviewValue" class="text-sm font-extrabold">0 د.ع</span>
+        </div>
+
+        <!-- التاريخ والوقت -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">تاريخ ووقت الدين *</label>
+          <input
+            type="datetime-local"
+            id="debtDateTime"
+            required
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm font-bold"
+          />
+        </div>
+
+        <!-- ملاحظة -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">ملاحظة / سبب الدين (اختياري)</label>
+          <input
+            type="text"
+            id="debtNote"
+            placeholder="مثال: سلفة نقدية، بضاعة، قسط..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm"
+          />
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl shadow-md transition active:scale-95">
+            💾 حفظ البيانات
+          </button>
+          <button type="button" onclick="closeDebtModal()" class="px-5 py-3 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold hover:opacity-90 transition">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة إضافة تسديد ==================== -->
+  <div id="paymentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="bg-gradient-to-l from-emerald-600 to-teal-700 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold">تسجيل دفعة تسديد</h2>
+          <p id="paymentPersonSubtitle" class="text-xs text-emerald-100 mt-0.5"></p>
+        </div>
+        <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="paymentForm" onsubmit="savePayment(event)" class="p-5 space-y-4">
+        <input type="hidden" id="paymentDebtId" />
+
+        <!-- معلومات المتبقي -->
+        <div class="bg-slate-100 dark:bg-slate-900 rounded-2xl p-3.5 flex items-center justify-between border border-slate-200 dark:border-slate-700">
+          <span class="text-xs font-bold text-slate-500">المبلغ المتبقي حالياً:</span>
+          <span id="paymentRemainingDisplay" class="text-base font-extrabold text-amber-600 dark:text-amber-400"></span>
+        </div>
+
+        <!-- مبلغ التسديد -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">مبلغ التسديد (يُضرب × 1000) *</label>
+            <button type="button" onclick="fillFullRemaining()" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">
+              ⚡ تسديد كامل المتبقي
+            </button>
+          </div>
+          <input
+            type="number"
+            step="any"
+            min="0.001"
+            id="paymentAmountInput"
+            required
+            oninput="updatePaymentPreview()"
+            placeholder="أدخل المبلغ المختصر..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-extrabold text-lg"
+          />
+        </div>
+
+        <!-- معاينة التسديد الفعلية -->
+        <div class="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3.5 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 space-y-1">
+          <div class="flex items-center justify-between">
+            <span>قيمة التسديد الفعلية (× 1,000):</span>
+            <span id="paymentPreviewValue" class="text-sm font-extrabold">0</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-emerald-200/70 dark:border-emerald-800/70 pt-1">
+            <span>المتبقي بعد هذا التسديد:</span>
+            <span id="paymentAfterRemaining" class="font-extrabold">0</span>
+          </div>
+        </div>
+
+        <!-- تاريخ ووقت التسديد -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">تاريخ ووقت التسديد *</label>
+          <input
+            type="datetime-local"
+            id="paymentDateTime"
+            required
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-bold"
+          />
+        </div>
+
+        <!-- ملاحظة التسديد -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">ملاحظة التسديد (اختياري)</label>
+          <input
+            type="text"
+            id="paymentNote"
+            placeholder="مثال: دفعة أولى، تحويل زين كاش، نقداً..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+          />
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow-md transition active:scale-95">
+            ✅ تأكيد وخصم التسديد
+          </button>
+          <button type="button" onclick="closePaymentModal()" class="px-5 py-3 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold hover:opacity-90 transition">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة سجل التسديدات وكشف الحساب ==================== -->
+  <div id="historyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-l from-slate-800 to-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="historyTitle" class="text-lg font-extrabold">سجل التسديدات وكشف الحساب</h2>
+          <p id="historySubtitle" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="historyContent" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center shrink-0">
+        <button id="historyAddPaymentBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-sm transition">
+          ➕ إضافة تسديد جديد
+        </button>
+        <button onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold text-sm">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة النسخ الاحتياطي ==================== -->
+  <div id="backupModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="bg-gradient-to-l from-indigo-600 to-blue-700 text-white px-5 py-4 flex items-center justify-between">
+        <h2 class="text-lg font-extrabold">النسخ الاحتياطي ونقل البيانات</h2>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          يتم حفظ بياناتك تلقائياً داخل جهازك. يمكنك تصدير نسخة احتياطية كملف لحفظها أو نقلها لهاتف آخر.
+        </p>
+
+        <button onclick="exportBackup()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow transition flex items-center justify-center gap-2">
+          <span>📤</span>
+          <span>تحميل نسخة احتياطية (JSON)</span>
+        </button>
+
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-4">
+          <label class="block text-xs font-bold text-slate-500 mb-2">استعادة بيانات من ملف نسخة احتياطية:</label>
+          <input
+            type="file"
+            accept=".json"
+            onchange="importBackup(event)"
+            class="w-full text-sm file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'daftar_duyuni_v2_data';
+    const MULTIPLIER = 1000;
+
+    const CURRENCIES = {
+      IQD: { name: 'دينار عراقي', symbol: 'د.ع' },
+      USD: { name: 'دولار أمريكي', symbol: '$' },
+      SAR: { name: 'ريال سعودي', symbol: 'ر.س' },
+      AED: { name: 'درهم إماراتي', symbol: 'د.إ' },
+      EGP: { name: 'جنيه مصري', symbol: 'ج.م' },
+      JOD: { name: 'دينار أردني', symbol: 'د.أ' },
+    };
+
+    let debts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentFilter = 'ALL';
+
+    // تهيئة الوضع الليلي
+    if (localStorage.getItem('daftar_dark_mode') === 'true') {
+      document.documentElement.classList.add('dark');
+      document.getElementById('themeIcon').textContent = '☀️';
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('daftar_dark_mode', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(debts));
+    }
+
+    function formatNumber(num) {
+      return Number(num || 0).toLocaleString('en-US', {
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function formatMoney(amount, currencyCode) {
+      const symbol = CURRENCIES[currencyCode]?.symbol || currencyCode;
+      return `${formatNumber(amount)} ${symbol}`;
+    }
+
+    // الحصول على الوقت المحلي الحالي بصيغة مناسبة لحقل datetime-local
+    function getNowLocalInputValue() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+    }
+
+    // تنسيق التاريخ والوقت بالعربية مع اسم اليوم والساعة والدقيقة
+    function formatArabicDateTime(isoString) {
+      if (!isoString) return 'غير محدد';
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return isoString;
+
+      const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const dayName = days[date.getDay()];
+      const day = date.getDate();
+      const month = date.getMonth() + 1;
+      const year = date.getFullYear();
+
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const period = hours >= 12 ? 'م' : 'ص';
+      hours = hours % 12 || 12;
+
+      return `${dayName} ${day}/${month}/${year} - الساعة ${String(hours).padStart(2, '0')}:${minutes} ${period}`;
+    }
+
+    function getDebtStats(debt) {
+      const paid = (debt.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+      const remaining = Math.max(0, Number(debt.totalAmount) - paid);
+      const percent = debt.totalAmount > 0 ? Math.min(100, Math.round((paid / debt.totalAmount) * 100)) : 100;
+      return { paid, remaining, percent };
+    }
+
+    // تحديث الملخص المالي لكل عملة مستخدمة
+    function renderSummary() {
+      const container = document.getElementById('summarySection');
+      if (debts.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const byCurrency = {};
+      debts.forEach((d) => {
+        if (!byCurrency[d.currency]) {
+          byCurrency[d.currency] = {
+            owedToMeTotal: 0,
+            owedToMeRemaining: 0,
+            iOweTotal: 0,
+            iOweRemaining: 0,
+          };
+        }
+        const { remaining } = getDebtStats(d);
+        if (d.type === 'OWED_TO_ME') {
+          byCurrency[d.currency].owedToMeTotal += Number(d.totalAmount);
+          byCurrency[d.currency].owedToMeRemaining += remaining;
+        } else {
+          byCurrency[d.currency].iOweTotal += Number(d.totalAmount);
+          byCurrency[d.currency].iOweRemaining += remaining;
+        }
+      });
+
+      container.innerHTML = Object.entries(byCurrency)
+        .map(([curr, stats]) => {
+          const net = stats.owedToMeRemaining - stats.iOweRemaining;
+          const symbol = CURRENCIES[curr]?.symbol || curr;
+          const currName = CURRENCIES[curr]?.name || curr;
+
+          return `
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700 print-card">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                  ملخص عملة: ${currName} (${symbol})
+                </span>
+                <span class="text-xs font-bold ${net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                  الصافي المتبقي: ${net >= 0 ? '+' : ''}${formatNumber(net)} ${symbol}
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+                  <div class="text-xs font-bold text-emerald-700 dark:text-emerald-400">🟢 المتبقي لي عند الناس (أطلبه)</div>
+                  <div class="text-xl font-extrabold text-emerald-800 dark:text-emerald-300 mt-0.5">${formatNumber(stats.owedToMeRemaining)} ${symbol}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">من أصل ${formatNumber(stats.owedToMeTotal)} ${symbol}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50">
+                  <div class="text-xs font-bold text-rose-700 dark:text-rose-400">🔴 المتبقي عليّ للناس (مدين له)</div>
+                  <div class="text-xl font-extrabold text-rose-800 dark:text-rose-300 mt-0.5">${formatNumber(stats.iOweRemaining)} ${symbol}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">من أصل ${formatNumber(stats.iOweTotal)} ${symbol}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('bg-blue-600', 'text-white', 'shadow-xs');
+          btn.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white', 'shadow-xs');
+          btn.classList.add('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+        }
+      });
+      renderDebts();
+    }
+
+    // عرض قائمة الديون
+    function renderDebts() {
+      renderSummary();
+      const list = document.getElementById('debtsList');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const currFilter = document.getElementById('currencyFilter').value;
+
+      const filtered = debts.filter((d) => {
+        const { remaining } = getDebtStats(d);
+        const matchesQuery =
+          d.personName.toLowerCase().includes(query) ||
+          (d.note && d.note.toLowerCase().includes(query));
+        const matchesCurrency = currFilter === 'ALL' || d.currency === currFilter;
+
+        let matchesTab = true;
+        if (currentFilter === 'OWED_TO_ME') matchesTab = d.type === 'OWED_TO_ME';
+        if (currentFilter === 'I_OWE') matchesTab = d.type === 'I_OWE';
+        if (currentFilter === 'REMAINING') matchesTab = remaining > 0;
+        if (currentFilter === 'PAID') matchesTab = remaining === 0;
+
+        return matchesQuery && matchesCurrency && matchesTab;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="col-span-full bg-white dark:bg-slate-800 rounded-3xl p-10 text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+            <div class="text-5xl">📒</div>
+            <h3 class="text-lg font-extrabold">لا توجد سجلات مطابقة حالياً</h3>
+            <p class="text-sm text-slate-500">اضغط على زر <strong>"إضافة شخص / دين"</strong> بالأعلى لبدء تسجيل ديونك وتسديداتك.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((d) => {
+          const { paid, remaining, percent } = getDebtStats(d);
+          const isOwedToMe = d.type === 'OWED_TO_ME';
+          const isCompleted = remaining === 0;
+          const lastPayment = d.payments && d.payments.length > 0 ? d.payments[d.payments.length - 1] : null;
+
+          return `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border ${
+              isCompleted
+                ? 'border-slate-200 dark:border-slate-700 opacity-90'
+                : isOwedToMe
+                ? 'border-emerald-200 dark:border-emerald-800/70'
+                : 'border-rose-200 dark:border-rose-800/70'
+            } flex flex-col justify-between gap-4 print-card transition hover:shadow-md">
+
+              <div class="space-y-3">
+                <!-- رأس البطاقة -->
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                        isOwedToMe
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                      }">
+                        ${isOwedToMe ? '🟢 دين لي (أطلبه)' : '🔴 دين عليّ (مدين له)'}
+                      </span>
+                      ${
+                        isCompleted
+                          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">✅ مسدد بالكامل</span>'
+                          : ''
+                      }
+                    </div>
+                    <h3 class="text-xl font-extrabold mt-1.5">${escapeHtml(d.personName)}</h3>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      📅 تاريخ الدين: ${formatArabicDateTime(d.createdAt)}
+                    </div>
+                  </div>
+
+                  <!-- أزرار التعديل والحذف -->
+                  <div class="flex items-center gap-1 no-print">
+                    <button onclick="openDebtModal('${d.id}')" title="تعديل" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 transition">✏️</button>
+                    <button onclick="deleteDebt('${d.id}')" title="حذف" class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-500 transition">🗑️</button>
+                  </div>
+                </div>
+
+                ${
+                  d.note
+                    ? `<div class="text-xs bg-slate-100 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 px-3 py-2 rounded-xl">📝 ${escapeHtml(d.note)}</div>`
+                    : ''
+                }
+
+                <!-- الأرقام التفصيلية -->
+                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-slate-900/70 p-3 rounded-2xl border border-slate-100 dark:border-slate-700/70">
+                  <div>
+                    <div class="text-[11px] text-slate-500">المبلغ الكلي</div>
+                    <div class="font-extrabold text-xs sm:text-sm mt-0.5">${formatMoney(d.totalAmount, d.currency)}</div>
+                  </div>
+                  <div class="border-x border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] text-slate-500">المسدد</div>
+                    <div class="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 mt-0.5">${formatMoney(paid, d.currency)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-slate-500">المتبقي</div>
+                    <div class="font-extrabold text-xs sm:text-sm ${
+                      isCompleted ? 'text-slate-400' : 'text-amber-600 dark:text-amber-400'
+                    } mt-0.5">${formatMoney(remaining, d.currency)}</div>
+                  </div>
+                </div>
+
+                <!-- شريط التقدم -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px] font-bold text-slate-500">
+                    <span>نسبة التسديد: ${percent}%</span>
+                    <span>عدد الدفعات: ${(d.payments || []).length}</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full transition-all duration-300 ${
+                      isCompleted ? 'bg-sky-500' : 'bg-emerald-500'
+                    }" style="width: ${percent}%"></div>
+                  </div>
+                </div>
+
+                ${
+                  lastPayment
+                    ? `<div class="text-[11px] text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 px-3 py-1.5 rounded-xl">
+                        ⏱️ آخر تسديد: <strong>${formatMoney(lastPayment.amount, d.currency)}</strong> في ${formatArabicDateTime(lastPayment.dateTime)}
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <!-- أزرار الإجراءات السفلية -->
+              <div class="grid grid-cols-2 gap-2 pt-1 no-print">
+                <button
+                  onclick="openPaymentModal('${d.id}')"
+                  ${isCompleted ? 'disabled' : ''}
+                  class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 ${
+                    isCompleted
+                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95'
+                  }"
+                >
+                  <span>💵</span>
+                  <span>${isCompleted ? 'تم التسديد بالكامل' : 'إضافة تسديد'}</span>
+                </button>
+
+                <button
+                  onclick="openHistoryModal('${d.id}')"
+                  class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 transition flex items-center justify-center gap-1.5 active:scale-95"
+                >
+                  <span>📜</span>
+                  <span>سجل التسديدات (${(d.payments || []).length})</span>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // ==================== دوال نافذة إضافة / تعديل الدين ====================
+    function openDebtModal(id = null) {
+      const modal = document.getElementById('debtModal');
+      const form = document.getElementById('debtForm');
+      form.reset();
+
+      if (id) {
+        const debt = debts.find((d) => d.id === id);
+        if (!debt) return;
+        document.getElementById('debtModalTitle').textContent = 'تعديل بيانات الدين';
+        document.getElementById('editDebtId').value = debt.id;
+        document.querySelector(`input[name="debtType"][value="${debt.type}"]`).checked = true;
+        document.getElementById('personName').value = debt.personName;
+        // تقسيم على 1000 عند التعديل ليظهر الرقم المختصر للمستخدم
+        document.getElementById('debtAmountInput').value = Number(debt.totalAmount) / MULTIPLIER;
+        document.getElementById('debtCurrency').value = debt.currency;
+        document.getElementById('debtDateTime').value = debt.createdAt || getNowLocalInputValue();
+        document.getElementById('debtNote').value = debt.note || '';
+      } else {
+        document.getElementById('debtModalTitle').textContent = 'إضافة شخص / دين جديد';
+        document.getElementById('editDebtId').value = '';
+        document.getElementById('debtDateTime').value = getNowLocalInputValue();
+      }
+
+      updateDebtAmountPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDebtModal() {
+      const modal = document.getElementById('debtModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateDebtAmountPreview() {
+      const raw = parseFloat(document.getElementById('debtAmountInput').value) || 0;
+      const actual = raw * MULTIPLIER;
+      const currency = document.getElementById('debtCurrency').value;
+      document.getElementById('debtPreviewValue').textContent = formatMoney(actual, currency);
+    }
+
+    function saveDebt(e) {
+      e.preventDefault();
+      const id = document.getElementById('editDebtId').value;
+      const type = document.querySelector('input[name="debtType"]:checked').value;
+      const personName = document.getElementById('personName').value.trim();
+      const rawAmount = parseFloat(document.getElementById('debtAmountInput').value);
+      const currency = document.getElementById('debtCurrency').value;
+      const createdAt = document.getElementById('debtDateTime').value;
+      const note = document.getElementById('debtNote').value.trim();
+
+      if (!personName || isNaN(rawAmount) || rawAmount <= 0) return;
+
+      const totalAmount = Math.round(rawAmount * MULTIPLIER);
+
+      if (id) {
+        const idx = debts.findIndex((d) => d.id === id);
+        if (idx !== -1) {
+          debts[idx] = {
+            ...debts[idx],
+            type,
+            personName,
+            totalAmount,
+            currency,
+            createdAt,
+            note,
+          };
+        }
+      } else {
+        debts.unshift({
+          id: 'debt_' + Date.now(),
+          type,
+          personName,
+          totalAmount,
+          currency,
+          createdAt,
+          note,
+          payments: [],
+        });
+      }
+
+      saveToStorage();
+      closeDebtModal();
+      renderDebts();
+    }
+
+    function deleteDebt(id) {
+      if (!confirm('هل أنت متأكد من حذف سجل هذا الشخص وجميع تسديداته نهائياً؟')) return;
+      debts = debts.filter((d) => d.id !== id);
+      saveToStorage();
+      renderDebts();
+    }
+
+    // ==================== دوال نافذة التسديد ====================
+    function openPaymentModal(debtId) {
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+      const { remaining } = getDebtStats(debt);
+      if (remaining <= 0) return;
+
+      document.getElementById('paymentForm').reset();
+      document.getElementById('paymentDebtId').value = debt.id;
+      document.getElementById('paymentPersonSubtitle').textContent = `${debt.personName} (${
+        debt.type === 'OWED_TO_ME' ? 'دين لي / أطلبه' : 'دين عليّ / مدين له'
+      })`;
+      document.getElementById('paymentRemainingDisplay').textContent = formatMoney(remaining, debt.currency);
+      document.getElementById('paymentDateTime').value = getNowLocalInputValue();
+
+      updatePaymentPreview();
+
+      const modal = document.getElementById('paymentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('paymentAmountInput').focus(), 100);
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('paymentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function fillFullRemaining() {
+      const debtId = document.getElementById('paymentDebtId').value;
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+      const { remaining } = getDebtStats(debt);
+      document.getElementById('paymentAmountInput').value = remaining / MULTIPLIER;
+      updatePaymentPreview();
+    }
+
+    function updatePaymentPreview() {
+      const debtId = document.getElementById('paymentDebtId').value;
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+      const { remaining } = getDebtStats(debt);
+
+      const raw = parseFloat(document.getElementById('paymentAmountInput').value) || 0;
+      const actualPayment = Math.round(raw * MULTIPLIER);
+      const afterRemaining = Math.max(0, remaining - actualPayment);
+
+      document.getElementById('paymentPreviewValue').textContent = formatMoney(actualPayment, debt.currency);
+      document.getElementById('paymentAfterRemaining').textContent = formatMoney(afterRemaining, debt.currency);
+    }
+
+    function savePayment(e) {
+      e.preventDefault();
+      const debtId = document.getElementById('paymentDebtId').value;
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+
+      const { remaining } = getDebtStats(debt);
+      const rawAmount = parseFloat(document.getElementById('paymentAmountInput').value);
+      const dateTime = document.getElementById('paymentDateTime').value;
+      const note = document.getElementById('paymentNote').value.trim();
+
+      if (isNaN(rawAmount) || rawAmount <= 0) return;
+
+      const actualAmount = Math.round(rawAmount * MULTIPLIER);
+
+      if (actualAmount > remaining) {
+        alert(`مبلغ التسديد (${formatMoney(actualAmount, debt.currency)}) أكبر من المبلغ المتبقي (${formatMoney(remaining, debt.currency)})!`);
+        return;
+      }
+
+      if (!debt.payments) debt.payments = [];
+      debt.payments.push({
+        id: 'pay_' + Date.now(),
+        amount: actualAmount,
+        dateTime,
+        note,
+      });
+
+      saveToStorage();
+      closePaymentModal();
+      renderDebts();
+    }
+
+    // ==================== نافذة سجل التسديدات وكشف الحساب ====================
+    function openHistoryModal(debtId) {
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+
+      const { paid, remaining } = getDebtStats(debt);
+      document.getElementById('historyTitle').textContent = `كشف حساب: ${debt.personName}`;
+      document.getElementById('historySubtitle').textContent = `${
+        debt.type === 'OWED_TO_ME' ? '🟢 دين لي (أطلبه)' : '🔴 دين عليّ (مدين له)'
+      } • الكلي: ${formatMoney(debt.totalAmount, debt.currency)}`;
+
+      const addBtn = document.getElementById('historyAddPaymentBtn');
+      if (remaining > 0) {
+        addBtn.style.display = 'inline-block';
+        addBtn.onclick = () => {
+          closeHistoryModal();
+          openPaymentModal(debt.id);
+        };
+      } else {
+        addBtn.style.display = 'none';
+      }
+
+      const content = document.getElementById('historyContent');
+      const payments = debt.payments || [];
+
+      let runningBalance = Number(debt.totalAmount);
+
+      const paymentsHtml =
+        payments.length === 0
+          ? `<div class="text-center py-8 text-slate-500 text-sm bg-slate-50 dark:bg-slate-900 rounded-2xl">لا توجد دفعات تسديد مسجلة حتى الآن.</div>`
+          : payments
+              .map((p, index) => {
+                runningBalance = Math.max(0, runningBalance - Number(p.amount));
+                return `
+                  <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold flex items-center justify-center">
+                          ${index + 1}
+                        </span>
+                        <span class="font-extrabold text-emerald-600 dark:text-emerald-400 text-base">
+                          - ${formatMoney(p.amount, debt.currency)}
+                        </span>
+                      </div>
+                      <div class="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                        🕒 ${formatArabicDateTime(p.dateTime)}
+                      </div>
+                      ${p.note ? `<div class="text-xs text-slate-500">📝 ${escapeHtml(p.note)}</div>` : ''}
+                      <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                        المتبقي بعد هذه الدفعة: ${formatMoney(runningBalance, debt.currency)}
+                      </div>
+                    </div>
+
+                    <button
+                      onclick="deletePayment('${debt.id}', '${p.id}')"
+                      title="حذف هذه الدفعة وإرجاع قيمتها للمتبقي"
+                      class="p-2 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-500 text-xs font-bold transition"
+                    >
+                      🗑️ حذف
+                    </button>
+                  </div>
+                `;
+              })
+              .join('');
+
+      content.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center bg-sky-50 dark:bg-sky-950/40 p-3 rounded-2xl border border-sky-200 dark:border-sky-800">
+          <div>
+            <div class="text-[11px] text-slate-500">أصل الدين</div>
+            <div class="font-extrabold text-sm">${formatMoney(debt.totalAmount, debt.currency)}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">مجموع التسديدات</div>
+            <div class="font-extrabold text-sm text-emerald-600">${formatMoney(paid, debt.currency)}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">المتبقي النهائي</div>
+            <div class="font-extrabold text-sm text-amber-600">${formatMoney(remaining, debt.currency)}</div>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold text-slate-500">تفاصيل الدفعات المسجلة حسب التسلسل الزمني:</h4>
+          ${paymentsHtml}
+        </div>
+      `;
+
+      const modal = document.getElementById('historyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('historyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deletePayment(debtId, paymentId) {
+      if (!confirm('هل تريد حذف هذه الدفعة؟ سيتم إرجاع مبلغها إلى المتبقي تلقائياً.')) return;
+      const debt = debts.find((d) => d.id === debtId);
+      if (!debt) return;
+      debt.payments = (debt.payments || []).filter((p) => p.id !== paymentId);
+      saveToStorage();
+      renderDebts();
+      openHistoryModal(debtId);
+    }
+
+    // ==================== النسخ الاحتياطي ====================
+    function openBackupModal() {
+      const modal = document.getElementById('backupModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backupModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportBackup() {
+      const dataStr = JSON.stringify(debts, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `دفتر_ديوني_نسخة_احتياطية_${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('صيغة غير صالحة');
+          if (confirm(`تم العثور على ${imported.length} سجل. هل تريد استبدال البيانات الحالية بالنسخة المستوردة؟`)) {
+            debts = imported;
+            saveToStorage();
+            renderDebts();
+            closeBackupModal();
+            alert('تمت استعادة البيانات بنجاح!');
+          }
+        } catch (err) {
+          alert('حدث خطأ أثناء قراءة الملف. تأكد أنه ملف نسخة احتياطية صالح بصيغة JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // التشغيل الأولي
+    setFilter('ALL');
+  </script>
+</body>
+</html>
